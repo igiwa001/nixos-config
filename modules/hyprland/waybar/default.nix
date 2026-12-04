@@ -1,9 +1,11 @@
 {
   lib,
   config,
+  my-lib,
   pkgs,
   ...
 }: let
+  inherit (my-lib.hyprland) mkBinds;
   cfg = config.settings.hyprland.waybar;
 in {
   imports = [./config.nix];
@@ -21,8 +23,12 @@ in {
     };
 
     fonts.packages = [pkgs.nerd-fonts.fira-mono];
-    hyprland.settings.bind = [
-      "SUPER, W, exec, systemctl --user $(if systemctl --user is-active --quiet waybar; then echo stop; else echo start; fi) waybar"
+    hyprland.settings.bind = mkBinds [
+      {
+        keys = "SUPER + W";
+        dispatcher = "exec_cmd";
+        args = "systemctl --user $(if systemctl --user is-active --quiet waybar; then echo stop; else echo start; fi) waybar";
+      }
     ];
   };
 }
