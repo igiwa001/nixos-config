@@ -14,27 +14,38 @@ in {
     default = config.settings.hyprland.enable;
   };
 
-  # TODO: Make clipse use vim keys again. Also remove window rule in favor of exec_cmd arg.
   config = lib.mkIf cfg.enable {
     settings = {
-      hyprland.settings = {
-        exec_cmd = ["clipse --listen"];
-        window_rule = [
-          {
-            match.class = "clipse";
-            float = true;
-            size = [622 652];
-          }
-        ];
-        bind = mkBinds [
-          {
-            keys = "SUPER + V";
-            dispatcher = "exec_cmd";
-            args = "kill $(pidof clipse) || ${defaults.terminal} --class clipse -e clipse";
-          }
-        ];
+      home-manager.services.clipse = {
+        enable = true;
+        settings.keyBindings = {
+          up = "k,up";
+          down = "j,down";
+          nextPage = "l,right";
+          prevPage = "h,left";
+          end = "G,end";
+          home = "g,home";
+          quit = "q,esc";
+          remove = "x,delete,backspace";
+          selectDown = "shift+j,shift+down";
+          selectUp = "shift+k,shift+up";
+        };
       };
-      home-manager.home.packages = [pkgs.clipse];
+
+      hyprland.settings.bind = mkBinds [
+        {
+          keys = "SUPER + V";
+          dispatcher = "exec_cmd";
+          args = [
+            "kill $(pidof clipse) || ${defaults.terminal} --class clipse -e clipse"
+            {
+              float = true;
+              size = [622 652];
+              stay_focused = true;
+            }
+          ];
+        }
+      ];
     };
     environment.systemPackages = [pkgs.wl-clipboard];
   };
