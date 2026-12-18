@@ -1,9 +1,11 @@
 {
   lib,
   config,
+  my-lib,
   pkgs,
   ...
 }: let
+  inherit (my-lib.hyprland) mkBindMap;
   cfg = config.settings.hyprland.swayosd;
 in {
   options.settings.hyprland.swayosd.enable = lib.mkOption {
@@ -27,12 +29,34 @@ in {
     get_mic_status = "wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -c MUTED";
     update_mic_led = "brightnessctl -d platform::micmute set $(${get_mic_status})";
 
-    # Monitor brightness
-    raise_brightness = "swayosd-client --brightness raise";
-    lower_brightness = "swayosd-client --brightness lower";
+    keybinds = {
+      XF86AudioRaiseVolume = {
+        command = "${unmute} && ${raise_volume}";
+        repeating = true;
+      };
+      XF86AudioLowerVolume = {
+        command = "${unmute} && ${lower_volume}";
+        repeating = true;
+      };
+      XF86AudioMute = {command = toggle_mute;};
+      XF86AudioMicMute = {command = "${toggle_mic} && ${update_mic_led}";};
 
-    # Night light (blue light filter)
-    toggle_nightlight = "kill $(pidof hyprsunset) || hyprsunset -t 2000 &";
+      # Monitor brightness
+      XF86MonBrightnessDown = {
+        command = "swayosd-client --brightness lower";
+        repeating = true;
+      };
+      XF86MonBrightnessUp = {
+        command = "swayosd-client --brightness raise";
+        repeating = true;
+      };
+
+      # Night light (blue light filter)
+      XF86Favorites = {
+        command = "kill $(pidof hyprsunset) || hyprsunset -t 2000 &";
+      };
+      F12 = keybinds.XF86Favorites;
+    };
   in
     lib.mkIf cfg.enable {
       home-manager = {
@@ -44,17 +68,20 @@ in {
       };
 
       hyprland.settings = {
-        bindel = [
-          ", XF86AudioRaiseVolume, exec, ${unmute} && ${raise_volume}"
-          ", XF86AudioLowerVolume, exec, ${unmute} && ${lower_volume}"
-          ", XF86MonBrightnessDown, exec, ${lower_brightness}"
-          ", XF86MonBrightnessUp, exec, ${raise_brightness}"
-        ];
-        bindl = [
-          ", XF86AudioMute, exec, ${toggle_mute}"
-          ", XF86AudioMicMute, exec, ${toggle_mic} && ${update_mic_led}"
-          ", XF86Favorites, exec, ${toggle_nightlight}"
-        ];
+        bind = mkBindMap keybinds (key: {
+          command,
+          repeating ? false,
+        }: [
+          {
+            keys = key;
+            dispatcher = "exec_cmd";
+            args = command;
+            flags = {
+              inherit repeating;
+              locked = true;
+            };
+          }
+        ]);
       };
     };
 }
