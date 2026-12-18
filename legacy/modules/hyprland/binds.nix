@@ -1,68 +1,118 @@
 {
   lib,
   config,
+  my-lib,
   ...
 }: let
   inherit (config.settings) defaults;
+  inherit (my-lib.hyprland) mkBind mkBinds mkBindMap;
   cfg = config.settings.hyprland;
+
+  # Direction keymap
+  directions = {
+    H = "left";
+    J = "down";
+    K = "up";
+    L = "right";
+  };
+
+  # Workspace keymap
+  workspaces = {
+    "1" = "1";
+    "2" = "2";
+    "3" = "3";
+    "4" = "4";
+    "5" = "5";
+    "6" = "6";
+    "7" = "7";
+    "8" = "8";
+    "9" = "9";
+    "0" = "10";
+  };
 in {
   settings.hyprland.settings = lib.mkIf cfg.enable {
-    bindm = [
-      "SUPER, mouse:272, movewindow"
-      "SUPER, mouse:273, resizewindow"
-    ];
-
     bind =
-      [
-        "SUPER, Q, killactive"
+      mkBinds [
+        {
+          keys = "SUPER + mouse:272";
+          dispatcher = "window.drag";
+          flags.mouse = true;
+        }
+        {
+          keys = "SUPER + mouse:273";
+          dispatcher = "window.resize";
+          flags.mouse = true;
+        }
 
-        "SUPER, F, fullscreen, 1"
-        "SUPERSHIFT, F, fullscreen, 0"
-        "SUPER, G, togglefloating"
-
-        "SUPER, H, movefocus, l"
-        "SUPER, J, movefocus, d"
-        "SUPER, K, movefocus, u"
-        "SUPER, L, movefocus, r"
-
-        "SUPERSHIFT, H, swapwindow, l"
-        "SUPERSHIFT, J, swapwindow, d"
-        "SUPERSHIFT, K, swapwindow, u"
-        "SUPERSHIFT, L, swapwindow, r"
-
-        "SUPER, 1, workspace, 1"
-        "SUPER, 2, workspace, 2"
-        "SUPER, 3, workspace, 3"
-        "SUPER, 4, workspace, 4"
-        "SUPER, 5, workspace, 5"
-        "SUPER, 6, workspace, 6"
-        "SUPER, 7, workspace, 7"
-        "SUPER, 8, workspace, 8"
-        "SUPER, 9, workspace, 9"
-        "SUPER, 0, workspace, 10"
-
-        "SUPERSHIFT, 1, movetoworkspace, 1"
-        "SUPERSHIFT, 2, movetoworkspace, 2"
-        "SUPERSHIFT, 3, movetoworkspace, 3"
-        "SUPERSHIFT, 4, movetoworkspace, 4"
-        "SUPERSHIFT, 5, movetoworkspace, 5"
-        "SUPERSHIFT, 6, movetoworkspace, 6"
-        "SUPERSHIFT, 7, movetoworkspace, 7"
-        "SUPERSHIFT, 8, movetoworkspace, 8"
-        "SUPERSHIFT, 9, movetoworkspace, 9"
-        "SUPERSHIFT, 0, movetoworkspace, 10"
-
-        "ALT, H, movewindow, mon:l"
-        "ALT, J, movewindow, mon:d"
-        "ALT, K, movewindow, mon:u"
-        "ALT, L, movewindow, mon:r"
-
-        "ALTSHIFT, H, movecurrentworkspacetomonitor, l"
-        "ALTSHIFT, J, movecurrentworkspacetomonitor, d"
-        "ALTSHIFT, K, movecurrentworkspacetomonitor, u"
-        "ALTSHIFT, L, movecurrentworkspacetomonitor, r"
+        {
+          keys = "SUPER + Q";
+          dispatcher = "window.kill";
+        }
+        {
+          keys = "SUPER + F";
+          dispatcher = "window.fullscreen";
+          args = {
+            action = "toggle";
+            mode = "maximized";
+          };
+        }
+        {
+          keys = "SUPER + SHIFT + F";
+          dispatcher = "window.fullscreen";
+          args = {
+            action = "toggle";
+            mode = "fullscreen";
+          };
+        }
+        {
+          keys = "SUPER + G";
+          dispatcher = "window.float";
+          args.action = "toggle";
+        }
       ]
-      ++ lib.optionals (defaults.terminal != null) ["SUPER, T, exec, ${defaults.terminal}"]
-      ++ lib.optionals (defaults.browser != null) ["SUPER, B, exec, ${defaults.browser}"];
+      ++ (mkBindMap directions (key: direction: [
+        {
+          keys = "SUPER + ${key}";
+          dispatcher = "focus";
+          args = {inherit direction;};
+        }
+        {
+          keys = "SUPER + SHIFT + ${key}";
+          dispatcher = "window.swap";
+          args = {inherit direction;};
+        }
+        {
+          keys = "ALT + ${key}";
+          dispatcher = "window.move";
+          args.monitor = direction;
+        }
+        {
+          keys = "ALT + SHIFT + ${key}";
+          dispatcher = "workspace.move";
+          args.monitor = direction;
+        }
+      ]))
+      ++ (mkBindMap workspaces (key: workspace: [
+        {
+          keys = "SUPER + ${key}";
+          dispatcher = "focus";
+          args = {inherit workspace;};
+        }
+        {
+          keys = "SUPER + SHIFT + ${key}";
+          dispatcher = "window.move";
+          args = {inherit workspace;};
+        }
+      ]))
+      ++ lib.optional (defaults.terminal != null) (mkBind {
+        keys = "SUPER + T";
+        dispatcher = "exec_cmd";
+        args = defaults.terminal;
+      })
+      ++ lib.optional (defaults.browser != null) (mkBind {
+        keys = "SUPER + B";
+        dispatcher = "exec_cmd";
+        args = defaults.browser;
+      });
   };
 }

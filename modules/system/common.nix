@@ -1,7 +1,7 @@
 {lib, ...}: let
   description = ''
     Common miscellaneous system settings that didn't fit anywhere else.
-    Includes some common packages and sets the kernel version.
+    Includes some common packages, enables nix-ld and sets the kernel version.
   '';
 
   packages = let
@@ -41,6 +41,15 @@
       boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
     };
   };
+
+  nix-ld = {
+    name = "common/nix-ld";
+    description = ''
+      Enables nix-ld, which allows running unpatched dynamic libraries.
+    '';
+
+    nixos.programs.nix-ld.enable = true;
+  };
 in {
   den.aspects.system.common = {
     name = "common";
@@ -48,6 +57,7 @@ in {
     includes = [
       packages
       kernel
+      nix-ld
     ];
   };
 }

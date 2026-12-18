@@ -1,8 +1,10 @@
 {
   lib,
   config,
+  my-lib,
   ...
 }: let
+  inherit (my-lib.hyprland) mkBinds;
   cfg = config.settings.hyprland.rofi;
 in {
   options.settings.hyprland.rofi.enable = lib.mkOption {
@@ -15,8 +17,13 @@ in {
       enable = true;
       theme = ./theme.rasi;
     };
-    hyprland.settings.bindr = [
-      "SUPER, Super_L, exec, kill $(pidof rofi) || rofi -show drun"
+    hyprland.settings.bind = mkBinds [
+      {
+        keys = "SUPER_L";
+        dispatcher = "exec_cmd";
+        args = "kill $(pidof rofi) || rofi -show drun";
+        flags.release = true;
+      }
     ];
   };
 }

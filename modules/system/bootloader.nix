@@ -6,7 +6,7 @@
   description = ''
     Enables and configures the bootloader.
     Defaults to systemd-boot, but can be overridden.
-    Additionally enables initrd, plymouth and sets some common bootloader settings.
+    Additionally enables plymouth and sets some common bootloader settings.
 
     Usage:
       den.aspects.example.includes = [den.aspects.bootloader];
@@ -51,21 +51,6 @@
     };
   });
 
-  initrd = {
-    name = "bootloader/initrd";
-    description = ''
-      Enables initrd.
-    '';
-
-    nixos.boot.initrd = {
-      enable = true;
-      systemd = {
-        enable = true;
-        dbus.enable = true;
-      };
-    };
-  };
-
   plymouth = {
     name = "bootloader/plymouth";
     description = ''
@@ -84,7 +69,6 @@ in {
     includes = [
       (bootloader-enable params)
       (bootloader-config params)
-      initrd
       plymouth
     ];
   });

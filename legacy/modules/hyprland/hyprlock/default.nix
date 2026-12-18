@@ -1,8 +1,10 @@
 {
   lib,
   config,
+  my-lib,
   ...
 }: let
+  inherit (my-lib.hyprland) mkBinds;
   cfg = config.settings.hyprland.hyprlock;
 in {
   imports = [./config.nix];
@@ -14,6 +16,12 @@ in {
 
   config.settings = lib.mkIf cfg.enable {
     home-manager.programs.hyprlock.enable = true;
-    hyprland.settings.bind = ["SUPER, ESCAPE, exec, loginctl lock-session"];
+    hyprland.settings.bind = mkBinds [
+      {
+        keys = "SUPER + ESCAPE";
+        dispatcher = "exec_cmd";
+        args = "loginctl lock-session";
+      }
+    ];
   };
 }
