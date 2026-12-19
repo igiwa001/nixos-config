@@ -46,7 +46,7 @@ in {
 
         {
           keys = "SUPER + Q";
-          dispatcher = "window.kill";
+          dispatcher = "window.close";
         }
         {
           keys = "SUPER + F";
